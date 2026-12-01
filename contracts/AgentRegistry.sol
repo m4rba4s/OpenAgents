@@ -30,8 +30,21 @@ contract AgentRegistry is Ownable {
         minReputation = 0;
     }
 
+
+    function _validateEndpoint(string memory endpoint) internal pure returns (bool) {
+        bytes memory b = bytes(endpoint);
+        if (b.length < 10 || b.length > 512) return false;
+        // Must start with http:// or https://
+        if (b[0] == 'h' && b[1] == 't' && b[2] == 't' && b[3] == 'p') {
+            if (b[4] == ':' && b[5] == '/' && b[6] == '/') return true;
+            if (b[4] == 's' && b[5] == ':' && b[6] == '/' && b[7] == '/') return true;
+        }
+        return false;
+    }
+
     function registerAgent(string calldata name, string calldata endpoint) external payable returns (bytes32) {
         require(msg.value >= registrationFee, "Insufficient fee");
+        require(_validateEndpoint(endpoint), "Invalid endpoint URL format");
         require(bytes(name).length > 0 && bytes(name).length <= 64, "Invalid name");
 
         bytes32 agentId = keccak256(abi.encodePacked(msg.sender, name, block.timestamp));
